@@ -5,6 +5,12 @@ use_default_settings: true
 general:
   debug: false
   instance_name: "ASAI Search"
+  # LEAD-CHANNEL-SELF-HEAL-021339 — SearXNG refuses to REGISTER wikipedia,
+  # wikidata and openstreetmap without a contact URL (the deployment log
+  # showed "engine requires general.contact_url (SEARXNG_CONTACT_URL)" and
+  # "can't register engine (loading engine failed)" for all three on every
+  # boot). A private instance still needs the field set; point it at the app.
+  contact_url: "https://app.agentsmart.online"
 
 search:
   safe_search: 1
@@ -19,3 +25,30 @@ server:
   # Enable only after configuring Valkey/Redis-compatible storage for the limiter.
   limiter: false
   image_proxy: true
+
+# LEAD-CHANNEL-SELF-HEAL-021339 — the deployment log showed repeated
+# "searx.engines.duckduckgo: engine timeout" (curl_cffi Timeout on
+# html.duckduckgo.com) and Google CSE throttling ("unusual traffic",
+# suspended_time=180 — that one self-heals, it is SearXNG's own suspension).
+# The upstream engine timeouts (3s) are too tight for a Render egress IP:
+# every slower upstream answer used to arrive after the engine was already
+# marked unresponsive, shrinking the result pool the JSON API returns.
+# 6s global / 8s for duckduckgo keeps the same engines but lets their
+# answers land.
+outgoing:
+  request_timeout: 6.0
+  max_request_timeout: 15.0
+
+# Engine overrides (merged with the upstream engine list by name):
+#  - duckduckgo: a longer timeout for the slow Render egress path.
+#  - ahmia + torch: onion engines that cannot register in this container
+#    ("can't register engine (loading engine failed)" on every boot) and are
+#    useless for B2B web search — disabled explicitly so the boot log stops
+#    reporting dead engines.
+engines:
+  - name: duckduckgo
+    timeout: 8.0
+  - name: ahmia
+    disabled: true
+  - name: torch
+    disabled: true

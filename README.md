@@ -8,8 +8,25 @@ SearXNG queries configured search engines and returns aggregated results. ASAI c
 
 ## Files
 
-- `Dockerfile` builds on the official `searxng/searxng` image and installs the ASAI settings.
-- `settings.yml` retains upstream defaults and enables JSON responses.
+- `Dockerfile` builds on the official `searxng/searxng` image and installs the ASAI settings (including `limiter.toml`, so the botdetection loader stops warning about a missing config at boot).
+- `settings.yml` retains upstream defaults, enables JSON responses, and carries the ASAI engine fixes (see below).
+- `limiter.toml` satisfies the botdetection loader while the limiter stays disabled.
+
+## Engine health fixes (LEAD-CHANNEL-SELF-HEAL-021339)
+
+The deployment log showed four problems, all addressed in `settings.yml` / `limiter.toml`:
+
+1. **wikipedia / wikidata / openstreetmap refused to register** — SearXNG requires `general.contact_url` (the `SEARXNG_CONTACT_URL` env var) before it loads those engines. It is now set to `https://app.agentsmart.online`; the three engines register again.
+2. **"searx.engines.duckduckgo: engine timeout"** — the upstream 3-second engine timeout is too tight for a Render egress IP. The global `outgoing.request_timeout` is now 6s and the duckduckgo engine 8s, so slower upstream answers land instead of dying at the deadline. Google CSE throttling ("unusual traffic", `suspended_time=180`) is SearXNG's own suspension and self-heals after the window.
+3. **ahmia / torch "can't register engine"** — the onion engines cannot load in this container and are useless for B2B web search; they are disabled explicitly so the boot log stops reporting dead engines.
+4. **"missing config file: /etc/searxng/limiter.toml"** — the image now ships a minimal `limiter.toml`.
+
+## Keep the free instance warm (Render)
+
+Render's free tier spins the service down after ~15 minutes of idle traffic, and a cold boot takes ~10s — the first search after a quiet stretch can die in a client timeout. Two mitigations ship:
+
+- The ASAI app retries one paused attempt when a SearXNG query times out (the first attempt wakes the instance, the second collects the answer).
+- **Operator step:** schedule a keep-warm ping — a cron-job.org job that GETs `https://asai-searxng.onrender.com/healthz` every 10 minutes (every 10 minutes, request timeout 30s). The cron-job.org API key was rate-limited when this shipped, so create the job from the dashboard: Create cron job → URL `https://asai-searxng.onrender.com/healthz` → schedule "every 10 minutes".
 
 ## Run locally with Docker
 
