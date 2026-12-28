@@ -35,9 +35,31 @@ server:
 # marked unresponsive, shrinking the result pool the JSON API returns.
 # 6s global / 8s for duckduckgo keeps the same engines but lets their
 # answers land.
+#
+# LEAD-CHANNEL-SELF-HEAL-021341 — request-level auto-heal: retry every
+# upstream call once and retry on transient HTTP errors (4xx/5xx) so a
+# single dropped connection no longer blanks an engine for the whole
+# request window.
 outgoing:
   request_timeout: 6.0
   max_request_timeout: 15.0
+  retries: 1
+  retry_on_http_error: true
+
+# LEAD-CHANNEL-SELF-HEAL-021341 — engine-level auto-heal: SearXNG suspends
+# an engine that timed out for 1 hour by default (SearxEngineTimeoutException:
+# 3600), which stretched a single slow render-egress blip into an hour of
+# lost capacity. 10 minutes means suspended engines probe their way back
+# into rotation quickly instead of stacking on the next engine.
+search:
+  safe_search: 1
+  autocomplete: "duckduckgo"
+  suspended_times:
+    SearxEngineTimeoutException: 600
+    SearxEngineResponseException: 10
+  formats:
+    - html
+    - json
 
 # Engine overrides (merged with the upstream engine list by name):
 #  - duckduckgo: a longer timeout for the slow Render egress path.
