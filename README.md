@@ -21,6 +21,15 @@ The deployment log showed four problems, all addressed in `settings.yml` / `limi
 3. **ahmia / torch "can't register engine"** — the onion engines cannot load in this container and are useless for B2B web search; they are disabled explicitly so the boot log stops reporting dead engines.
 4. **"missing config file: /etc/searxng/limiter.toml"** — the image now ships a minimal `limiter.toml`.
 
+Plus request-level auto-heal (LEAD-CHANNEL-SELF-HEAL-021341): every upstream engine call retries once and retries on transient HTTP errors (`outgoing.retries: 1` + `retry_on_http_error`), and a timed-out engine rejoins rotation after 10 minutes instead of the upstream 1 hour (`search.suspended_times.SearxEngineTimeoutException: 600`) — one slow upstream blip no longer blanks an engine for an hour.
+
+## Activate on Render (required after these commits)
+
+The running instance can lag the repo: as long as `wikipedia`/`wikidata`/`openstreetmap` never appear in JSON search results, the service is still on the pre-fix image. Deploy it:
+
+1. Render dashboard → the `asai-searxng` service → **Manual Deploy → Deploy latest commit** (or enable **Auto-Deploy = Yes** for the `main` branch so future pushes ship on their own).
+2. Confirm the fix took: `https://asai-searxng.onrender.com/search?q=Lagos&format=json` should return results from more engines than `google cse` (e.g. `duckduckgo`, `wikipedia`, `wikidata`) and `unresponsive_engines` should shrink.
+
 ## Keep the free instance warm (Render)
 
 Render's free tier spins the service down after ~15 minutes of idle traffic, and a cold boot takes ~10s — the first search after a quiet stretch can die in a client timeout. Two mitigations ship:
