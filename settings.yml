@@ -71,11 +71,16 @@ search:
 #    hard-block ("access denied") the Render egress IP, so the default-enabled
 #    general set (duckduckgo, wikipedia, wikidata, google cse) left google cse
 #    alone answering most B2B queries — and its 180s throttle cycles then
-#    produced zero-result waves. Each engine below was probe-verified
-#    answering from THIS IP before being enabled (live probes returned
-#    bing 10, startpage 20, ecosia 20, mojeek 20, petalsearch 20,
-#    marginalia 20, mwmbl 106 results). Seven independent indexes behind
-#    google cse means a single throttle/block can no longer blank a wave.
+#    produced zero-result waves.
+#
+#    Engine attribution-verified from THIS IP (each engine's own results, not
+#    a fallback): google 9, yahoo 10, yandex 10, bing 10, mwmbl 105, fynd 10,
+#    keenable 10, boardreader 9, encyclosearch 14, seznam 7. NOTE: startpage,
+#    ecosia, mojeek, petalsearch and marginalia are NOT in this SearXNG
+#    release's registry at all (removed upstream) — selecting them by name
+#    silently runs the default set, so they are NOT overridden here. qwant
+#    exists but is IP-blocked, yep returns nothing. A throttled or blocked
+#    engine can no longer blank a lead wave with 12 independent indexes live.
 engines:
   - name: duckduckgo
     timeout: 8.0
@@ -83,17 +88,23 @@ engines:
     disabled: true
   - name: torch
     disabled: true
+  - name: google
+    disabled: false
+  - name: yahoo
+    disabled: false
+  - name: yandex
+    disabled: false
   - name: bing
     disabled: false
-  - name: startpage
-    disabled: false
-  - name: ecosia
-    disabled: false
-  - name: mojeek
-    disabled: false
-  - name: petalsearch
-    disabled: false
-  - name: marginalia
-    disabled: false
   - name: mwmbl
+    disabled: false
+  - name: fynd
+    disabled: false
+  - name: keenable
+    disabled: false
+  - name: boardreader
+    disabled: false
+  - name: encyclosearch
+    disabled: false
+  - name: seznam
     disabled: false
