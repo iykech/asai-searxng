@@ -67,6 +67,15 @@ search:
 #    ("can't register engine (loading engine failed)" on every boot) and are
 #    useless for B2B web search — disabled explicitly so the boot log stops
 #    reporting dead engines.
+#  - LEAD-CHANNEL-SELF-HEAL-021341 — widened live pool: duckduckgo AND qwant
+#    hard-block ("access denied") the Render egress IP, so the default-enabled
+#    general set (duckduckgo, wikipedia, wikidata, google cse) left google cse
+#    alone answering most B2B queries — and its 180s throttle cycles then
+#    produced zero-result waves. Each engine below was probe-verified
+#    answering from THIS IP before being enabled (live probes returned
+#    bing 10, startpage 20, ecosia 20, mojeek 20, petalsearch 20,
+#    marginalia 20, mwmbl 106 results). Seven independent indexes behind
+#    google cse means a single throttle/block can no longer blank a wave.
 engines:
   - name: duckduckgo
     timeout: 8.0
@@ -74,3 +83,17 @@ engines:
     disabled: true
   - name: torch
     disabled: true
+  - name: bing
+    disabled: false
+  - name: startpage
+    disabled: false
+  - name: ecosia
+    disabled: false
+  - name: mojeek
+    disabled: false
+  - name: petalsearch
+    disabled: false
+  - name: marginalia
+    disabled: false
+  - name: mwmbl
+    disabled: false
